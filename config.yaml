@@ -1,0 +1,97 @@
+# Customer Churn & Revenue-at-Risk Engine Configuration (PostgreSQL Backend)
+
+project:
+  name: "Customer Churn & Revenue-at-Risk Engine"
+  version: "1.0.0"
+  random_seed: 42
+
+database:
+  engine: "postgresql"
+  url_env: "DATABASE_URL"
+  host_env: "POSTGRES_HOST"
+  port_env: "POSTGRES_PORT"
+  db_env: "POSTGRES_DB"
+  user_env: "POSTGRES_USER"
+  password_env: "POSTGRES_PASSWORD"
+  sslmode_env: "POSTGRES_SSLMODE"
+  default_host: "localhost"
+  default_port: 5432
+  default_db: "churn_db"
+  default_user: "postgres"
+  default_sslmode: "prefer"
+  connection_timeout_seconds: 5
+
+paths:
+  raw_data_dir: "data/raw"
+  processed_data_dir: "data/processed"
+  models_dir: "models"
+  reports_dir: "reports"
+  mlruns_dir: "./mlruns"
+  raw_customers_csv: "data/raw/customers.csv"
+  raw_transactions_csv: "data/raw/transactions.csv"
+  raw_support_csv: "data/raw/support_tickets.csv"
+  raw_churn_csv: "data/raw/churn_events.csv"
+  processed_features_parquet: "data/processed/features.parquet"
+  processed_train_parquet: "data/processed/train.parquet"
+  processed_val_parquet: "data/processed/val.parquet"
+  processed_test_parquet: "data/processed/test.parquet"
+  best_model_path: "models/best_model.joblib"
+  preprocessor_path: "models/preprocessor.joblib"
+  threshold_config_path: "models/threshold_config.json"
+  shap_explainer_path: "models/shap_explainer.joblib"
+  schema_sql_path: "sql/01_schema_and_load.sql"
+  feature_sql_path: "sql/02_feature_engineering.sql"
+
+mlflow:
+  tracking_uri: "./mlruns"
+  experiment_name: "customer_churn_revenue_risk"
+  artifact_location: "./mlruns"
+
+business_economics:
+  avg_customer_ltv: 1200.0          # Average Customer Lifetime Value ($/INR)
+  retention_offer_cost: 150.0       # Direct cost per retention outreach (discount, perk, CS rep)
+  retention_success_rate: 0.35      # Empirical win-back rate (probability a churning customer stays)
+  contact_capacity: null            # Optional cap on max customers to target per cohort
+  currency: "$"
+
+features:
+  target_column: "is_churn"
+  id_column: "customer_id"
+  observation_date: "2026-11-01"
+  categorical_features:
+    - "contract_type"
+    - "payment_method"
+    - "internet_service"
+    - "tech_support"
+    - "paperless_billing"
+    - "partner"
+    - "dependents"
+  numerical_features:
+    - "tenure_months"
+    - "monthly_charges"
+    - "total_spend"
+    - "rolling_spend_3m_avg"
+    - "spend_velocity_3m"
+    - "late_payment_count_6m"
+    - "tickets_last_30d"
+    - "tickets_last_90d"
+    - "avg_resolution_hours_90d"
+    - "billing_tickets_ratio"
+    - "charge_to_spend_ratio"
+
+training:
+  test_size: 0.20
+  val_size: 0.15
+  cv_folds: 5
+  stratify: true
+  metric_for_best_model: "pr_auc"    # PR-AUC reflects class-imbalanced churn better than ROC-AUC
+
+api:
+  host: "0.0.0.0"
+  port: 8000
+  title: "Customer Churn & Revenue-at-Risk Engine API (PostgreSQL)"
+  version: "1.0.0"
+
+streamlit:
+  page_title: "Revenue-at-Risk & Churn Retention Engine"
+  default_threshold: 0.33

@@ -1,0 +1,95 @@
+{
+  "model_name": "LogisticRegression_Baseline",
+  "optimal_threshold": 0.33,
+  "default_threshold": 0.5,
+  "ml_metrics": {
+    "roc_auc": 0.8623,
+    "pr_auc": 0.812,
+    "brier_score": 0.1496
+  },
+  "economic_assumptions": {
+    "avg_customer_ltv": 1200.0,
+    "retention_offer_cost": 150.0,
+    "retention_success_rate": 0.35
+  },
+  "optimal_economics": {
+    "threshold": 0.33,
+    "tp": 420.0,
+    "fp": 200.0,
+    "tn": 350.0,
+    "fn": 30.0,
+    "precision": 0.6774,
+    "recall": 0.9333,
+    "f1": 0.785,
+    "targeted_customers": 620.0,
+    "targeted_percent": 62.0,
+    "total_campaign_cost": 93000.0,
+    "gross_revenue_retained": 176400.0,
+    "net_revenue_saved": 83400.0,
+    "net_revenue_per_customer": 83.4,
+    "roi_percent": 89.68,
+    "target_all_baseline_saved": 39000.0,
+    "lift_over_target_all": 44400.0
+  },
+  "default_economics": {
+    "threshold": 0.5,
+    "tp": 383,
+    "fp": 151,
+    "tn": 399,
+    "fn": 67,
+    "precision": 0.7172,
+    "recall": 0.8511,
+    "f1": 0.7785,
+    "targeted_customers": 534,
+    "targeted_percent": 53.4,
+    "total_campaign_cost": 80100.0,
+    "gross_revenue_retained": 160860.0,
+    "net_revenue_saved": 80760.0,
+    "net_revenue_per_customer": 80.76,
+    "roi_percent": 100.82,
+    "target_all_baseline_saved": 39000.0,
+    "lift_over_target_all": 41760.0
+  },
+  "calibration_curve": [
+    {
+      "predicted": 0.04058630469527337,
+      "true_frequency": 0.026595744680851064
+    },
+    {
+      "predicted": 0.14997206050582665,
+      "true_frequency": 0.13675213675213677
+    },
+    {
+      "predicted": 0.2374314263593356,
+      "true_frequency": 0.13559322033898305
+    },
+    {
+      "predicted": 0.3441179151271259,
+      "true_frequency": 0.27906976744186046
+    },
+    {
+      "predicted": 0.4506327516894679,
+      "true_frequency": 0.4406779661016949
+    },
+    {
+      "predicted": 0.551457389829363,
+      "true_frequency": 0.5060240963855421
+    },
+    {
+      "predicted": 0.6525467563568789,
+      "true_frequency": 0.6728971962616822
+    },
+    {
+      "predicted": 0.747506338568137,
+      "true_frequency": 0.648854961832061
+    },
+    {
+      "predicted": 0.8431090169734633,
+      "true_frequency": 0.8450704225352113
+    },
+    {
+      "predicted": 0.9329120279960756,
+      "true_frequency": 0.9014084507042254
+    }
+  ]
+}

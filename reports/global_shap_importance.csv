@@ -1,0 +1,21 @@
+feature,mean_abs_shap
+contract_type_Month-to-month,0.7557986636030937
+rolling_spend_3m_avg,0.5756324492904481
+monthly_charges,0.5512103698455535
+tenure_months,0.5129581798242663
+contract_type_Two year,0.457983098238275
+tickets_last_90d,0.2632952162386307
+tech_support_No,0.17843369252691527
+internet_service_DSL,0.16227588970330584
+tech_support_Yes,0.14394097116615548
+internet_service_Fiber optic,0.14286943879415118
+partner_No,0.12229124419377131
+payment_method_Electronic check,0.11419670502738838
+payment_method_Bank transfer,0.10302650505682748
+dependents_Yes,0.08941459349214438
+contract_type_One year,0.07972431986357424
+paperless_billing_Yes,0.07378396674719861
+internet_service_No,0.07054677317814989
+tech_support_No internet service,0.07054677317814989
+paperless_billing_No,0.06437934910954538
+payment_method_Mailed check,0.0627919597057219
