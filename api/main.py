@@ -7,26 +7,30 @@ Endpoints:
 - POST /threshold-simulation: Dynamic profit curve optimization for custom cost parameters
 """
 
+import json
 import os
 import sys
+from contextlib import asynccontextmanager
+from datetime import datetime
+from typing import Any, Dict, List, Optional
+
+import joblib
+import numpy as np
+import pandas as pd
+import yaml
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 
 # Ensure repository root is in sys.path
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-import json
-import yaml
-import joblib
-import numpy as np
-import pandas as pd
-from typing import List, Dict, Any, Optional
-from datetime import datetime
-from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
-from src.explain import ChurnExplainer
+from src.explain import ChurnExplainer  # noqa: E402
+
+load_dotenv()
 
 
 def resolve_path(p: str) -> str:
@@ -47,19 +51,19 @@ def get_artifacts():
         preprocessor_path = resolve_path(config["paths"]["preprocessor_path"])
         threshold_path = resolve_path(config["paths"]["threshold_config_path"])
         explainer_path = os.path.join(resolve_path(config["paths"]["models_dir"]), "shap_explainer.joblib")
-        
+
         if not os.path.exists(best_model_path) or not os.path.exists(preprocessor_path):
             raise RuntimeError("Model artifacts not found. Please run training pipeline first.")
-            
+
         ARTIFACTS["model_bundle"] = joblib.load(best_model_path)
         ARTIFACTS["preprocessor_bundle"] = joblib.load(preprocessor_path)
-        
+
         if os.path.exists(threshold_path):
             with open(threshold_path, "r") as f:
                 ARTIFACTS["threshold_config"] = json.load(f)
         else:
             ARTIFACTS["threshold_config"] = {"optimal_threshold": 0.35, "economic_assumptions": config["business_economics"]}
-            
+
         if os.path.exists(explainer_path):
             exp_data = joblib.load(explainer_path)
             explainer_inst = ChurnExplainer(
@@ -73,28 +77,30 @@ def get_artifacts():
             }
         else:
             ARTIFACTS["explainer_bundle"] = None
-            
+
         ARTIFACTS["start_time"] = datetime.now()
-        
+
     return ARTIFACTS
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(_app: FastAPI):
     get_artifacts()
     yield
+
 
 # Initialize FastAPI application
 app = FastAPI(
     title=config["api"]["title"],
     version=config["api"]["version"],
     description="Enterprise Machine Learning service for Customer Churn Prediction, Financial ROI Optimization, and SHAP Explainability.",
-    lifespan=lifespan
+    lifespan=lifespan,
 )
 
+cors_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=cors_origins,
+    allow_credentials="*" not in cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -202,35 +208,35 @@ def predict_churn(request: BatchPredictionRequest):
     preprocessor = arts["preprocessor_bundle"]["preprocessor"]
     cat_cols = arts["preprocessor_bundle"]["categorical_cols"]
     num_cols = arts["preprocessor_bundle"]["numerical_cols"]
-    
+
     # Threshold & LTV fallback
     default_threshold = arts["threshold_config"].get("optimal_threshold", 0.35)
     threshold = request.threshold if request.threshold is not None else default_threshold
     default_ltv = config["business_economics"]["avg_customer_ltv"]
     ltv = request.customer_ltv if request.customer_ltv is not None else default_ltv
-    
+
     records = [c.model_dump() for c in request.customers]
     df_raw = pd.DataFrame(records)
-    
+
     # Transform using preprocessor
     X_trans = preprocessor.transform(df_raw[cat_cols + num_cols])
     probs = model.predict_proba(X_trans)[:, 1]
-    
+
     predictions = []
     total_at_risk = 0.0
     churn_count = 0
-    
+
     for i, row in enumerate(records):
         prob = float(probs[i])
         is_churn = int(prob >= threshold)
         rev_risk = round(prob * ltv, 2)
-        
+
         if is_churn:
             churn_count += 1
             total_at_risk += rev_risk
-            
+
         tier = "Critical" if prob >= 0.70 else ("High" if prob >= threshold else ("Medium" if prob >= 0.20 else "Low"))
-        
+
         predictions.append(PredictionResult(
             customer_id=row["customer_id"],
             churn_probability=round(prob, 4),
@@ -240,7 +246,7 @@ def predict_churn(request: BatchPredictionRequest):
             intervention_recommended=bool(is_churn),
             risk_tier=tier
         ))
-        
+
     return BatchPredictionResponse(
         total_records=len(records),
         predicted_churners=churn_count,
@@ -260,17 +266,17 @@ def explain_customer(customer: CustomerInput, threshold: Optional[float] = None)
     cat_cols = arts["preprocessor_bundle"]["categorical_cols"]
     num_cols = arts["preprocessor_bundle"]["numerical_cols"]
     explainer = explainer_bundle["explainer"]
-    
+
     default_threshold = arts["threshold_config"].get("optimal_threshold", 0.35)
     active_threshold = threshold if threshold is not None else default_threshold
-    
+
     raw_dict = customer.model_dump()
     df_single = pd.DataFrame([raw_dict])
     X_trans = preprocessor.transform(df_single[cat_cols + num_cols])
-    
+
     explanation = explainer.explain_single_customer(X_trans, raw_dict, top_n_reasons=5)
     prob = explanation["churn_probability"]
-    
+
     return ExplanationResponse(
         customer_id=customer.customer_id,
         churn_probability=prob,
@@ -283,35 +289,35 @@ def explain_customer(customer: CustomerInput, threshold: Optional[float] = None)
 @app.post("/threshold-simulation", response_model=SimulationResponse, tags=["Economics"])
 def simulate_threshold(params: SimulationRequest):
     from src.evaluate import optimize_threshold
-    
+
     arts = get_artifacts()
     model = arts["model_bundle"]["model"]
     feature_cols = arts["model_bundle"]["feature_names"]
-    
+
     test_path = resolve_path(config["paths"]["processed_test_parquet"])
     if not os.path.exists(test_path):
         raise HTTPException(status_code=404, detail="Test parquet not found.")
-        
+
     test_df = pd.read_parquet(test_path)
     X_test = test_df[feature_cols].values
     y_test = test_df[config["features"]["target_column"]].values
     y_prob = model.predict_proba(X_test)[:, 1]
-    
+
     optimal_t, curve_df, best_pt = optimize_threshold(
         y_test, y_prob,
         ltv=params.avg_customer_ltv,
         offer_cost=params.retention_offer_cost,
         success_rate=params.retention_success_rate
     )
-    
-    # Sample 10 points along the curve for client graphing
+
+    # Sample 15 points along the curve for client graphing
     sample_steps = np.linspace(0, len(curve_df) - 1, 15, dtype=int)
     sample_records = [
         SimulationPoint(**curve_df.iloc[i].to_dict()) for i in sample_steps
     ]
-    
+
     opt_point = SimulationPoint(**best_pt)
-    
+
     return SimulationResponse(
         optimal_threshold=optimal_t,
         max_net_revenue_saved=float(best_pt["net_revenue_saved"]),
@@ -321,4 +327,7 @@ def simulate_threshold(params: SimulationRequest):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("api.main:app", host="0.0.0.0", port=8000, reload=True)
+
+    host = os.getenv("API_HOST", "0.0.0.0")
+    port = int(os.getenv("API_PORT", "8000"))
+    uvicorn.run("api.main:app", host=host, port=port, reload=True)

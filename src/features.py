@@ -85,7 +85,7 @@ def prepare_splits(
         X_train_val, y_train_val, test_size=adjusted_val_size, random_state=random_seed, stratify=y_train_val
     )
     
-    print(f"Dataset split completed:")
+    print("Dataset split completed:")
     print(f" - Train: {len(X_train)} samples ({y_train.mean():.2%} churn)")
     print(f" - Validation: {len(X_val)} samples ({y_val.mean():.2%} churn)")
     print(f" - Test: {len(X_test)} samples ({y_test.mean():.2%} churn)")

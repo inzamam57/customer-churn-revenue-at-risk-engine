@@ -152,7 +152,7 @@ def evaluate_test_set(config_path: str = "config.yaml"):
     
     print("\n================= BUSINESS THRESHOLD OPTIMIZATION =================")
     print(f"Assumptions: LTV = ${ltv:,.2f} | Offer Cost = ${offer_cost:,.2f} | Win-back Rate = {success_rate:.0%}")
-    print(f"\n[Default Threshold 0.50]:")
+    print("\n[Default Threshold 0.50]:")
     print(f" - Precision: {default_economics['precision']:.2%} | Recall: {default_economics['recall']:.2%} | F1: {default_economics['f1']:.4f}")
     print(f" - Customers Targeted: {default_economics['targeted_customers']} ({default_economics['targeted_percent']}%)")
     print(f" - Campaign Cost: ${default_economics['total_campaign_cost']:,.2f}")
